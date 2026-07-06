@@ -1,0 +1,42 @@
+# Everything runs in containers — no local Node required.
+#
+#   docker compose up web             build (tests included) + serve on :8090
+#   docker compose up dev             live-reload dev server on :4321
+#   docker compose run --rm test      one-shot unit-test run
+name: packet-gateway
+
+services:
+  # production: multi-stage build, nginx serves the static site
+  web:
+    build:
+      context: .
+      target: serve
+    ports:
+      - "8090:80"
+
+  # dev server with hot reload: source is bind-mounted, node_modules stays
+  # in an anonymous volume so the host never needs (or sees) it
+  dev:
+    build:
+      context: .
+      target: deps
+    user: node
+    command: npx astro dev --host 0.0.0.0
+    ports:
+      - "4321:4321"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    profiles: [tools] # not started by a bare `docker compose up`
+
+  # one-shot test runner against the live source tree
+  test:
+    build:
+      context: .
+      target: deps
+    user: node
+    command: npx vitest run
+    volumes:
+      - .:/app
+      - /app/node_modules
+    profiles: [tools]

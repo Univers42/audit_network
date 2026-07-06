@@ -1,0 +1,8 @@
+# keep the build context tiny — only sources + manifests go to the daemon
+node_modules
+dist
+.astro
+.git
+wiki
+*.pdf
+*.epub
